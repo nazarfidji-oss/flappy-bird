@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Flappy Bird</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background: skyblue;
+      overflow: hidden;
+    }
+    #game {
+      position: relative;
+      width: 320px;
+      height: 480px;
+      background: #70c5ce;
+      overflow: hidden;
+      border: 2px solid #000;
+    }
+    #bird {
+      position: absolute;
+      width: 34px;
+      height: 24px;
+      background: yellow;
+      border-radius: 50%;
+      top: 200px;
+      left: 60px;
+      transition: transform 0.1s;
+    }
+    .pipe {
+      position: absolute;
+      width: 52px;
+      background: green;
+      top: 0;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 24px;
+      color: white;
+      font-family: sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="bird"></div>
+    <div id="score">0</div>
+  </div>
+
+  <script>
+    const game = document.getElementById('game');
+    const bird = document.getElementById('bird');
+    const scoreDisplay = document.getElementById('score');
+
+    let birdY = 200;
+    let velocity = 0;
+    const gravity = 0.6;
+    const jumpStrength = -10;
+    let gameOver = false;
+    let score = 0;
+
+    // Pipes array
+    let pipes = [];
+
+    // Create a pipe pair (top and bottom)
+    function createPipe() {
+      const pipeGap = 120;
+      const pipeWidth = 52;
+      const pipeHeight = 320;
+      // random height for top pipe
+      const topPipeHeight = Math.floor(Math.random() * (pipeHeight - pipeGap));
+      const bottomPipeY = topPipeHeight + pipeGap;
+
+      // top pipe
+      const topPipe = document.createElement('div');
+      topPipe.classList.add('pipe');
+      topPipe.style.height = topPipeHeight + 'px';
+      topPipe.style.left = '320px';
+      topPipe.style.top = '0';
+      game.appendChild(topPipe);
+
+      // bottom pipe
+      const bottomPipe = document.createElement('div');
+      bottomPipe.classList.add('pipe');
+      bottomPipe.style.height = (pipeHeight - bottomPipeY) + 'px';
+      bottomPipe.style.left = '320px';
+      bottomPipe.style.top = bottomPipeY + 'px';
+      game.appendChild(bottomPipe);
+
+      // add pipes to array for movement
+      pipes.push({top: topPipe, bottom: bottomPipe, x: 320, passed: false});
+    }
+
+    // Make the bird jump
+    function jump() {
+      if (gameOver) return;
+      velocity = jumpStrength;
+      bird.style.transform = 'rotate(-25deg)';
+      setTimeout(() => {
+        bird.style.transform = 'rotate(0deg)';
+      }, 200);
+    }
+
+    // Game loop
+    function loop() {
+      if (gameOver) return;
+
+      // Apply gravity
+      velocity += gravity;
+      birdY += velocity;
+      if (birdY > 456) { // hit ground (480 game height - 24 bird height)
+        birdY = 456;
+        endGame();
+      }
+      if (birdY < 0) { // hit top
+        birdY = 0;
+        velocity = 0;
+      }
+
+      bird.style.top = birdY + 'px';
+
+      // Move pipes left and check collisions
+      for (let i = 0; i < pipes.length; i++) {
+        let pipe = pipes[i];
+        pipe.x -= 3;
+        pipe.top.style.left = pipe.x + 'px';
+        pipe.bottom.style.left = pipe.x + 'px';
+
+        // Check collision with bird
+        const birdRect = bird.getBoundingClientRect();
+        const topRect = pipe.top.getBoundingClientRect();
+        const bottomRect = pipe.bottom.getBoundingClientRect();
+
+        if (
+          birdRect.right > topRect.left &&
+          birdRect.left < topRect.right &&
+          (birdRect.top < topRect.bottom || birdRect.bottom > bottomRect.top)
+        ) {
+          endGame();
+        }
+
+        // Increase score once pipe passed bird
+        if (!pipe.passed && pipe.x + 52 < 60) {
+          score++;
+          scoreDisplay.textContent = score
